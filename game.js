@@ -134,7 +134,7 @@
     { id: "candy", name: "Rare Candy", tag: "", payout: 10, weight: 8, role: "Mid Tier" },
     { id: "psychic", name: "Psychic Energy", tag: "PSYCHIC ENERGY", payout: 10, weight: 9, role: "Energy Symbol" },
     { id: "fairy", name: "Fairy Energy", tag: "FAIRY ENERGY", payout: 10, weight: 8, role: "Energy Symbol" },
-    { id: "egg", name: "Lucky Egg", tag: "", payout: 6, weight: 9, role: "Low Tier" },
+    { id: "egg", name: "Lucky Egg", tag: "", payout: 6, weight: 9, role: "3× = 10 Legendary Free Spins" },
   ];
 
   const EON_SET = new Set(["latios", "latias"]);
@@ -183,6 +183,7 @@
     autoRemaining: 0,
     soundOn: true,
     legendaryMode: false,
+    legendarySpins: 0,
     legendaryBag: [],
     lastLegendarySym: null,
     unlockedAnims: [],
@@ -195,6 +196,10 @@
     stopRequested: false,
     activeTimers: [],
   };
+
+  function isLegendaryActive() {
+    return state.legendaryMode || state.legendarySpins > 0;
+  }
 
   function loadState() {
     try {
@@ -209,6 +214,9 @@
         }
         if (typeof saved.legendaryMode === "boolean") {
           state.legendaryMode = saved.legendaryMode;
+        }
+        if (typeof saved.legendarySpins === "number") {
+          state.legendarySpins = Math.max(0, Math.floor(saved.legendarySpins));
         }
         if (Array.isArray(saved.unlockedAnims)) {
           state.unlockedAnims = Array.from(
@@ -230,6 +238,7 @@
           jackpot: state.jackpot,
           betIndex: state.betIndex,
           legendaryMode: state.legendaryMode,
+          legendarySpins: state.legendarySpins,
           unlockedAnims: state.unlockedAnims,
         })
       );
@@ -920,27 +929,33 @@
     el.creditsDisplay.textContent = formatNum(state.credits);
     el.betDisplay.textContent = formatNum(getTotalBet());
     el.jackpotDisplay.textContent = formatNum(state.jackpot);
-    el.freeSpinsDisplay.textContent = state.freeSpins;
+    el.freeSpinsDisplay.textContent = state.freeSpins + state.legendarySpins;
     el.soundIcon.textContent = state.soundOn ? "SFX: ON" : "SFX: OFF";
     el.soundBtn.setAttribute("aria-pressed", String(state.soundOn));
 
-    const inFree = state.freeSpins > 0;
+    const inLegendaryFree = state.legendarySpins > 0;
+    const inFree = state.freeSpins > 0 || inLegendaryFree;
     const inCenter = document.body.classList.contains("pokemon-center-theme");
-    const inLegendary = state.legendaryMode;
+    const inLegendary = isLegendaryActive();
     el.cabinet.classList.toggle("free-spins-mode", inFree);
     el.cabinet.classList.toggle("legendary-mode", inLegendary);
+    el.cabinet.classList.toggle("legendary-free-spins", inLegendaryFree);
     document.body.classList.toggle("legendary-theme", inLegendary);
     el.modePill.setAttribute("aria-pressed", String(inLegendary));
-    el.modePill.title = inLegendary
+    el.modePill.title = state.legendaryMode
       ? "Legendary Mode active (every spin gives a 3-match animation). Press to return to Standard Mode."
-      : "Press to unlock Legendary Mode — guaranteed 3-match animation every spin!";
+      : inLegendaryFree
+      ? `${state.legendarySpins} Legendary Free Spins remaining! Press to keep Legendary Mode unlocked.`
+      : "Match 3× Lucky Eggs in Standard Mode for 10 Legendary Free Spins — or press here to toggle Legendary Mode!";
     el.modeText.textContent = inCenter
       ? "POKÉMON CENTER • HEALED"
-      : inLegendary && inFree
+      : inLegendaryFree
+      ? `LEGENDARY • ${state.legendarySpins} FREE`
+      : state.legendaryMode && state.freeSpins > 0
       ? "LEGENDARY • FREE SPINS 2×"
-      : inLegendary
+      : state.legendaryMode
       ? "LEGENDARY MODE"
-      : inFree
+      : state.freeSpins > 0
       ? "FREE SPINS • 2× WINS"
       : "STANDARD MODE";
 
@@ -1064,11 +1079,13 @@
       }
     }
 
-    // Count Master Ball scatters & Nurse Joy healing symbols anywhere
+    // Count Master Ball scatters, Nurse Joy healing symbols, and Lucky Eggs anywhere
     let scatterCount = 0;
     const scatterCells = [];
     let joyCount = 0;
     const joyCells = [];
+    let eggCount = 0;
+    const eggCells = [];
     for (let c = 0; c < 3; c++) {
       for (let r = 0; r < 3; r++) {
         if (grid[c][r] === "master") {
@@ -1077,13 +1094,31 @@
         } else if (grid[c][r] === "joy") {
           joyCount++;
           joyCells.push([c, r]);
+        } else if (grid[c][r] === "egg") {
+          eggCount++;
+          eggCells.push([c, r]);
         }
       }
     }
 
     const bonusTriggered = scatterCount >= 3;
     const healTriggered = joyCount >= 3;
-    return { totalWin, winningLines, scatterCount, scatterCells, bonusTriggered, joyCount, joyCells, healTriggered, hitJackpot };
+    const eggLineWin = winningLines.some((w) => w.symbol === "egg");
+    const eggMatched = eggLineWin || eggCount >= 3;
+    return {
+      totalWin,
+      winningLines,
+      scatterCount,
+      scatterCells,
+      bonusTriggered,
+      joyCount,
+      joyCells,
+      healTriggered,
+      eggCount,
+      eggCells,
+      eggMatched,
+      hitJackpot,
+    };
   }
 
   // ---------------------------------------------------------------------------
@@ -1105,11 +1140,17 @@
     requestAnimationFrame(step);
   }
 
-  function finishSpin(outcome, usedFreeSpin) {
+  function finishSpin(outcome, usedFreeSpin, usedLegendarySpin = false) {
     state.spinning = false;
     state.stopRequested = false;
 
     let unlockedSym = null;
+    let triggeredEggAnim = false;
+    const eggTriggersLegendary =
+      outcome.eggMatched &&
+      !state.legendaryMode &&
+      !usedLegendarySpin &&
+      state.legendarySpins === 0;
 
     if (outcome.totalWin > 0) {
       state.credits += outcome.totalWin;
@@ -1154,6 +1195,7 @@
         let unlockSuffix = "";
         if (animSym && !outcome.healTriggered && !outcome.bonusTriggered) {
           const isNew = triggerEeveeElement(animSym);
+          if (animSym === "egg") triggeredEggAnim = true;
           if (isNew) {
             unlockedSym = animSym;
             unlockSuffix = ` • New animation: ${SYMBOL_MAP[animSym].name} (${state.unlockedAnims.length}/${SYMBOLS.length})!`;
@@ -1170,10 +1212,31 @@
       }
     } else {
       el.winDisplay.textContent = "0";
-      if (!outcome.bonusTriggered) {
+      if (!outcome.bonusTriggered && !eggTriggersLegendary) {
         setStatus("No match this time. Spin again!");
         addHistory("—", "miss");
       }
+    }
+
+    if (eggTriggersLegendary) {
+      state.legendarySpins += 10;
+      outcome.eggCells.forEach(([c, r]) => {
+        const cell = el.strips[c].children[r];
+        if (cell) cell.classList.add("win-cell");
+      });
+      if (!triggeredEggAnim && !outcome.healTriggered && !outcome.bonusTriggered) {
+        const isNew = triggerEeveeElement("egg");
+        if (isNew) unlockedSym = "egg";
+      }
+      sfxLegendaryUnlock();
+      spawnParticles(85, ["#ffd166", "#fde047", "#ff85d0", "#5ce1e6", "#ffffff"]);
+      addHistory("LEGENDARY +10 FS", "mega");
+      const eggWinNote = outcome.totalWin > 0 ? ` Won ${formatNum(outcome.totalWin)} coins!` : "";
+      const unlockNote = unlockedSym === "egg" ? ` • Unlocked (${state.unlockedAnims.length}/${SYMBOLS.length})!` : "";
+      setStatus(
+        `🥚 3× LUCKY EGG! LEGENDARY MODE UNLOCKED: 10 FREE SPINS!${eggWinNote}${unlockNote} 🥚`,
+        "bonus"
+      );
     }
 
     if (outcome.bonusTriggered) {
@@ -1185,7 +1248,7 @@
       const isNew = !outcome.healTriggered ? triggerEeveeElement("master") : false;
       if (isNew) unlockedSym = "master";
       setStatus(
-        `✦ 3× MASTER BALL! +8 PSYCHIC LINK FREE SPINS (2× WINS)!${isNew ? ` • Unlocked (${state.unlockedAnims.length}/${SYMBOLS.length})!` : ""} ✦`,
+        `✦ 3× MASTER BALL! +8 PSYCHIC LINK FREE SPINS (2× WINS)!${eggTriggersLegendary ? " + 10 LEGENDARY FS!" : ""}${isNew ? ` • Unlocked (${state.unlockedAnims.length}/${SYMBOLS.length})!` : ""} ✦`,
         "bonus"
       );
       addHistory("BONUS +8 FS", "mega");
@@ -1205,10 +1268,15 @@
       const isNew = triggerPokemonCenterTheme(healAmount);
       if (isNew) unlockedSym = "joy";
       setStatus(
-        `♥ 3× NURSE JOY! Pokémon Center Heal: +${formatNum(healAmount)} coins!${isNew ? ` • Unlocked (${state.unlockedAnims.length}/${SYMBOLS.length})!` : ""} ♥`,
+        `♥ 3× NURSE JOY! Pokémon Center Heal: +${formatNum(healAmount)} coins!${eggTriggersLegendary ? " + 10 LEGENDARY FS!" : ""}${isNew ? ` • Unlocked (${state.unlockedAnims.length}/${SYMBOLS.length})!` : ""} ♥`,
         "bonus"
       );
       addHistory(`HEAL +${formatNum(healAmount)}`, "mega");
+    }
+
+    if (usedLegendarySpin && state.legendarySpins === 0 && !state.legendaryMode) {
+      const returnDest = state.freeSpins > 0 ? `${state.freeSpins} Free Spins` : "Standard Mode";
+      el.statusText.textContent = `${el.statusText.textContent} • Legendary Free Spins complete — returning to ${returnDest}!`;
     }
 
     if (unlockedSym) buildPaytable();
@@ -1220,7 +1288,7 @@
     if (state.autoRemaining > 0) {
       state.autoRemaining--;
       updateUI();
-      if (state.credits >= getTotalBet() || state.freeSpins > 0) {
+      if (state.credits >= getTotalBet() || state.freeSpins > 0 || state.legendarySpins > 0) {
         const t = setTimeout(() => {
           if (!state.spinning) spin();
         }, 720);
@@ -1239,10 +1307,15 @@
       return;
     }
 
-    const usedFreeSpin = state.freeSpins > 0;
+    const usedLegendarySpin = state.legendarySpins > 0;
+    const usedFreeSpin = usedLegendarySpin || state.freeSpins > 0;
     const bet = getTotalBet();
 
-    if (!usedFreeSpin) {
+    if (usedLegendarySpin) {
+      state.legendarySpins--;
+    } else if (state.freeSpins > 0) {
+      state.freeSpins--;
+    } else {
       if (state.credits < bet) {
         setStatus("Not enough credits! Click REFILL for 1,000 free coins.");
         state.autoRemaining = 0;
@@ -1251,9 +1324,9 @@
       }
       state.credits -= bet;
       state.jackpot += Math.max(5, Math.floor(bet * 0.1));
-    } else {
-      state.freeSpins--;
     }
+
+    const useLegendaryGrid = state.legendaryMode || usedLegendarySpin;
 
     state.spinning = true;
     state.stopRequested = false;
@@ -1266,7 +1339,9 @@
     clearHighlights();
     el.winDisplay.textContent = "0";
     setStatus(
-      state.legendaryMode
+      usedLegendarySpin
+        ? `Legendary Free Spin (${state.legendarySpins} left) — guaranteed 3-match animation (2× wins)!`
+        : state.legendaryMode
         ? usedFreeSpin
           ? "Legendary Free Spin — guaranteed 3-match animation (2× wins)!"
           : "Legendary Spin — guaranteed 3-match animation!"
@@ -1282,7 +1357,7 @@
     setTimeout(() => el.leverBtn.classList.remove("pulled"), 260);
 
     // Pre-generate outcome grid
-    const nextGrid = state.legendaryMode
+    const nextGrid = useLegendaryGrid
       ? generateLegendaryGrid()
       : [0, 1, 2].map(() =>
           [0, 1, 2].map(() => pickSymbol(usedFreeSpin))
@@ -1341,7 +1416,7 @@
         if (finishedCols === 3) {
           state.grid = nextGrid;
           const outcome = evaluateGrid(nextGrid, usedFreeSpin);
-          finishSpin(outcome, usedFreeSpin);
+          finishSpin(outcome, usedFreeSpin, usedLegendarySpin);
         }
       };
 
@@ -1394,6 +1469,8 @@
           ? "3× = 8 Free Spins"
           : sym.id === "joy"
           ? "3× = Pokémon Center (+500)"
+          : sym.id === "egg"
+          ? "3× = 6× bet + 10 Legendary FS"
           : `3× = ${sym.payout}× line bet`;
       return `
         <div class="pt-row${isUnlocked ? " unlocked" : ""}">
@@ -1424,9 +1501,12 @@
         sfxLegendaryUnlock();
         spawnParticles(75, ["#ffd166", "#fde047", "#ff85d0", "#5ce1e6", "#c77dff"]);
         setStatus("★ LEGENDARY MODE UNLOCKED! Every spin lands a 3-match icon that unlocks an animation! ★", "bonus");
+      } else if (state.legendarySpins > 0) {
+        playTone(440, 0.1, "triangle", 0.05);
+        setStatus(`${state.legendarySpins} Legendary Free Spins remaining! They return to Standard Mode when finished.`);
       } else {
         playTone(392, 0.12, "triangle", 0.06, 293.66);
-        setStatus("Returned to Standard Mode. Press STANDARD MODE to unlock Legendary Mode again!");
+        setStatus("Returned to Standard Mode. Match 3× Lucky Eggs for 10 Legendary Free Spins — or press STANDARD MODE anytime!");
       }
     });
 
