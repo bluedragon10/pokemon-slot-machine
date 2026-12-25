@@ -1351,6 +1351,59 @@ html, body {
   100% { transform: translate(var(--dx), var(--dy)) scale(1.3) rotate(240deg); opacity: 0; }
 }
 
+/* Mew (Miracle Wild) */
+.elemental-overlay.elem-mew {
+  background: radial-gradient(circle, rgba(255, 214, 240, 0.65) 0%, rgba(255, 133, 208, 0.45) 55%, rgba(64, 16, 62, 0.3) 100%);
+}
+.elem-mew .elem-banner { background: linear-gradient(90deg, #ec4899, #ff85d0, #c77dff); }
+
+/* Mewtwo (Psystrike) */
+.elemental-overlay.elem-mewtwo {
+  background: radial-gradient(circle, rgba(216, 180, 254, 0.6) 0%, rgba(124, 58, 237, 0.55) 55%, rgba(24, 7, 48, 0.5) 100%);
+  animation: elemFade 2.8s ease-out forwards, electricFlash 0.3s steps(2) 5;
+}
+.elem-mewtwo .elem-banner { background: linear-gradient(90deg, #4c1d95, #9b5de5, #e879f9); border-color: #ffd166; }
+
+/* Master Ball */
+.elemental-overlay.elem-master {
+  background: radial-gradient(circle, rgba(92, 225, 230, 0.56) 0%, rgba(124, 58, 237, 0.5) 58%, rgba(15, 7, 36, 0.35) 100%);
+}
+.elem-master .elem-banner { background: linear-gradient(90deg, #6d28d9, #ec4899, #06b6d4); }
+
+/* Ultra Ball */
+.elemental-overlay.elem-ultra {
+  background: radial-gradient(circle, rgba(254, 240, 138, 0.52) 0%, rgba(39, 39, 58, 0.68) 65%, rgba(12, 12, 20, 0.5) 100%);
+}
+.elem-ultra .elem-banner { background: linear-gradient(90deg, #18181b, #ca8a04, #18181b); border-color: #fde047; color: #fef9c3; }
+
+/* Poke Ball */
+.elemental-overlay.elem-poke {
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.58) 0%, rgba(239, 68, 68, 0.45) 58%, rgba(60, 10, 16, 0.35) 100%);
+}
+.elem-poke .elem-banner { background: linear-gradient(90deg, #dc2626, #ffffff, #dc2626); color: #3b0812; text-shadow: none; }
+
+/* Fairy Energy */
+.elemental-overlay.elem-fairy {
+  background: radial-gradient(circle, rgba(255, 228, 242, 0.62) 0%, rgba(244, 114, 182, 0.45) 58%, rgba(80, 7, 36, 0.32) 100%);
+}
+.elem-fairy .elem-banner { background: linear-gradient(90deg, #db2777, #f472b6, #fbcfe8); }
+
+/* Psychic Energy */
+.elemental-overlay.elem-psychic {
+  background: radial-gradient(circle, rgba(245, 208, 254, 0.58) 0%, rgba(147, 51, 234, 0.48) 58%, rgba(46, 7, 68, 0.35) 100%);
+}
+.elem-psychic .elem-banner { background: linear-gradient(90deg, #6b21a8, #c026d3, #e879f9); }
+
+.elem-capture-ring {
+  position: absolute;
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  border: 5px solid rgba(255, 255, 255, 0.92);
+  box-shadow: 0 0 22px currentColor;
+  animation: waterRipple 1.2s ease-out infinite;
+}
+
 /* ---------------------------------------------------------------------------
    Pokemon Center Theme & Healing Animation
 --------------------------------------------------------------------------- */
