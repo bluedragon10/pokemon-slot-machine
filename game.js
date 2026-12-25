@@ -182,6 +182,10 @@
     spinning: false,
     autoRemaining: 0,
     soundOn: true,
+    legendaryMode: false,
+    legendaryBag: [],
+    lastLegendarySym: null,
+    unlockedAnims: [],
     grid: [
       ["mew", "mewtwo", "master"],
       ["psychic", "mewtwo", "candy"],
@@ -203,6 +207,14 @@
         if (typeof saved.betIndex === "number") {
           state.betIndex = Math.min(BET_STEPS.length - 1, Math.max(0, saved.betIndex));
         }
+        if (typeof saved.legendaryMode === "boolean") {
+          state.legendaryMode = saved.legendaryMode;
+        }
+        if (Array.isArray(saved.unlockedAnims)) {
+          state.unlockedAnims = Array.from(
+            new Set(saved.unlockedAnims.filter((id) => Boolean(SYMBOL_MAP[id])))
+          );
+        }
       }
     } catch {
       // Ignore storage errors
@@ -217,6 +229,8 @@
           credits: state.credits,
           jackpot: state.jackpot,
           betIndex: state.betIndex,
+          legendaryMode: state.legendaryMode,
+          unlockedAnims: state.unlockedAnims,
         })
       );
     } catch {
@@ -231,7 +245,9 @@
     marqueeMew: document.getElementById("marqueeMew"),
     marqueeMewtwo: document.getElementById("marqueeMewtwo"),
     cabinet: document.querySelector(".cabinet"),
+    modePill: document.getElementById("modePill"),
     modeText: document.getElementById("modeText"),
+    unlockProgress: document.getElementById("unlockProgress"),
     statusBanner: document.getElementById("statusBanner"),
     statusText: document.getElementById("statusText"),
     jackpotDisplay: document.getElementById("jackpotDisplay"),
@@ -354,6 +370,21 @@
       setTimeout(() => playTone(n.f, n.d, "triangle", 0.095), n.t);
       setTimeout(() => playTone(n.f * 2, n.d * 0.8, "sine", 0.03), n.t);
     });
+  }
+
+  function sfxLegendaryUnlock() {
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98];
+    notes.forEach((n, i) => {
+      setTimeout(() => playTone(n, 0.24, "triangle", 0.08, n * 1.02), i * 65);
+    });
+  }
+
+  function markAnimationUnlocked(symId) {
+    if (!SYMBOL_MAP[symId]) return false;
+    if (state.unlockedAnims.includes(symId)) return false;
+    state.unlockedAnims.push(symId);
+    saveState();
+    return true;
   }
 
   let elemTimer = null;
@@ -491,13 +522,32 @@
       notes: [659.25, 783.99, 1046.5, 1318.51],
       type: "sine",
     },
+    latios: {
+      title: "💙 Latios • Luster Purge!",
+      palette: ["#60a5fa", "#bfdbfe", "#38bdf8", "#ffffff"],
+      notes: [440, 587.33, 739.99, 880, 1174.66],
+      type: "triangle",
+    },
+    latias: {
+      title: "❤️ Latias • Mist Ball!",
+      palette: ["#fb7185", "#fecdd3", "#f43f5e", "#ffffff"],
+      notes: [523.25, 659.25, 830.61, 1046.5, 1318.51],
+      type: "sine",
+    },
+    egg: {
+      title: "🥚 Lucky Egg • Lucky Boost!",
+      palette: ["#fde047", "#fef3c7", "#f59e0b", "#ffffff"],
+      notes: [523.25, 659.25, 783.99, 1046.5],
+      type: "triangle",
+    },
   };
 
   function triggerEeveeElement(symId) {
     const cfg = EEVEE_ELEMENT_CONFIG[symId];
-    if (!cfg || !el.elementalOverlay) return;
+    if (!cfg || !el.elementalOverlay) return false;
     if (elemTimer) clearTimeout(elemTimer);
 
+    const newlyUnlocked = markAnimationUnlocked(symId);
     const ov = el.elementalOverlay;
     ov.className = `elemental-overlay elem-${symId}`;
     ov.innerHTML = "";
@@ -551,6 +601,27 @@
         const dy = Math.round(Math.sin(ang) * 140);
         ov.innerHTML += `<span class="elem-particle elem-star" style="--dx:${dx}px;--dy:${dy}px;font-size:${16 + Math.random() * 14}px;animation-delay:${(Math.random() * 0.25).toFixed(2)}s">★</span>`;
       }
+    } else if (symId === "latios") {
+      for (let i = 0; i < 6; i++) {
+        ov.innerHTML += `<span class="elem-streak" style="top:${14 + i * 14}%;background:linear-gradient(90deg,transparent,#60a5fa,#ffffff,#38bdf8,transparent);animation-delay:${(i * 0.14).toFixed(2)}s"></span>`;
+      }
+      ov.innerHTML += `<span class="elem-psi-ring" style="border-color:#93c5fd;box-shadow:0 0 22px #3b82f6"></span><span class="elem-psi-ring" style="border-color:#e0f2fe;animation-delay:0.4s"></span>`;
+    } else if (symId === "latias") {
+      for (let i = 0; i < 5; i++) {
+        ov.innerHTML += `<span class="elem-streak" style="top:${16 + i * 16}%;background:linear-gradient(90deg,transparent,#fb7185,#ffffff,#fecdd3,transparent);animation-delay:${(i * 0.16).toFixed(2)}s"></span>`;
+      }
+      for (let i = 0; i < 12; i++) {
+        const sz = 18 + Math.random() * 20;
+        ov.innerHTML += `<span class="elem-particle elem-mist-orb" style="width:${sz}px;height:${sz}px;left:${6 + Math.random() * 86}%;bottom:0;animation-delay:${(Math.random() * 0.65).toFixed(2)}s"></span>`;
+      }
+    } else if (symId === "egg") {
+      ov.innerHTML += `<span class="elem-psi-ring" style="border-color:#fde047;box-shadow:0 0 24px #f59e0b"></span><span class="elem-psi-ring" style="border-color:#fffbeb;animation-delay:0.4s"></span>`;
+      for (let i = 0; i < 14; i++) {
+        const ang = (i / 14) * Math.PI * 2;
+        const dx = Math.round(Math.cos(ang) * 140);
+        const dy = Math.round(Math.sin(ang) * 140);
+        ov.innerHTML += `<span class="elem-particle elem-star" style="--dx:${dx}px;--dy:${dy}px;color:${i % 2 === 0 ? "#fde047" : "#ffffff"};font-size:${16 + Math.random() * 14}px;animation-delay:${(Math.random() * 0.25).toFixed(2)}s">${i % 2 === 0 ? "★" : "✦"}</span>`;
+      }
     } else if (symId === "mew") {
       ov.innerHTML += `<span class="elem-psi-ring" style="border-color:#ffc2e7"></span><span class="elem-psi-ring" style="border-color:#fff;animation-delay:0.4s"></span>`;
       for (let i = 0; i < 16; i++) {
@@ -592,12 +663,15 @@
     elemTimer = setTimeout(() => {
       ov.hidden = true;
     }, 2600);
+
+    return newlyUnlocked;
   }
 
   let pcTimer = null;
 
   function triggerPokemonCenterTheme(healAmount) {
     if (pcTimer) clearTimeout(pcTimer);
+    const newlyUnlocked = markAnimationUnlocked("joy");
     document.body.classList.add("pokemon-center-theme");
     el.modeText.textContent = "POKÉMON CENTER • HEALED";
     el.pcJoySpotlight.innerHTML = SVG.joy;
@@ -633,6 +707,8 @@
         updateUI();
       }, 2800);
     }, 3400);
+
+    return newlyUnlocked;
   }
 
   // ---------------------------------------------------------------------------
@@ -716,6 +792,87 @@
     return "egg";
   }
 
+  function shuffleArray(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function nextLegendarySymbol() {
+    if (state.legendaryBag.length === 0) {
+      const bag = shuffleArray(SYMBOLS.map((s) => s.id));
+      // Avoid repeating the previous spin's icon right across a bag refill
+      if (bag.length > 1 && bag[bag.length - 1] === state.lastLegendarySym) {
+        [bag[0], bag[bag.length - 1]] = [bag[bag.length - 1], bag[0]];
+      }
+      state.legendaryBag = bag;
+    }
+    const sym = state.legendaryBag.pop();
+    state.lastLegendarySym = sym;
+    return sym;
+  }
+
+  function isUnintendedComboLine(grid, targetLineId) {
+    for (const line of PAYLINES) {
+      if (line.id === targetLineId) continue;
+      const syms = [grid[0][line.rows[0]], grid[1][line.rows[1]], grid[2][line.rows[2]]];
+      if (
+        syms.every((s) => EON_SET.has(s)) ||
+        syms.every((s) => EEVEE_SET.has(s)) ||
+        syms.every((s) => STONE_SET.has(s))
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function generateLegendaryGrid() {
+    const targetSym = nextLegendarySymbol();
+    const targetLine = PAYLINES[Math.floor(Math.random() * PAYLINES.length)];
+    // Exclude specials & the target so filler cells never override the target icon's animation
+    const excluded = new Set(["mew", "mewtwo", "master", "joy", targetSym]);
+    const fillerPool = SYMBOLS.map((s) => s.id).filter((id) => !excluded.has(id));
+
+    for (let attempt = 0; attempt < 24; attempt++) {
+      const picks = shuffleArray([...fillerPool]).slice(0, 6);
+      const grid = [[null, null, null], [null, null, null], [null, null, null]];
+      targetLine.rows.forEach((r, c) => {
+        grid[c][r] = targetSym;
+      });
+      let idx = 0;
+      for (let c = 0; c < 3; c++) {
+        for (let r = 0; r < 3; r++) {
+          if (grid[c][r] === null) {
+            grid[c][r] = picks[idx++];
+          }
+        }
+      }
+      if (!isUnintendedComboLine(grid, targetLine.id)) {
+        return grid;
+      }
+    }
+
+    // Fallback: use only non-set classic symbols as fillers
+    const safeFillers = shuffleArray(["ultra", "poke", "candy", "psychic", "fairy", "egg"].filter((id) => id !== targetSym));
+    const fallbackPool = safeFillers.length >= 6 ? safeFillers : [...safeFillers, "water_stone"];
+    const grid = [[null, null, null], [null, null, null], [null, null, null]];
+    targetLine.rows.forEach((r, c) => {
+      grid[c][r] = targetSym;
+    });
+    let idx = 0;
+    for (let c = 0; c < 3; c++) {
+      for (let r = 0; r < 3; r++) {
+        if (grid[c][r] === null) {
+          grid[c][r] = fallbackPool[idx++ % fallbackPool.length];
+        }
+      }
+    }
+    return grid;
+  }
+
   function formatNum(n) {
     return Math.floor(n).toLocaleString();
   }
@@ -769,9 +926,20 @@
 
     const inFree = state.freeSpins > 0;
     const inCenter = document.body.classList.contains("pokemon-center-theme");
+    const inLegendary = state.legendaryMode;
     el.cabinet.classList.toggle("free-spins-mode", inFree);
+    el.cabinet.classList.toggle("legendary-mode", inLegendary);
+    document.body.classList.toggle("legendary-theme", inLegendary);
+    el.modePill.setAttribute("aria-pressed", String(inLegendary));
+    el.modePill.title = inLegendary
+      ? "Legendary Mode active (every spin gives a 3-match animation). Press to return to Standard Mode."
+      : "Press to unlock Legendary Mode — guaranteed 3-match animation every spin!";
     el.modeText.textContent = inCenter
       ? "POKÉMON CENTER • HEALED"
+      : inLegendary && inFree
+      ? "LEGENDARY • FREE SPINS 2×"
+      : inLegendary
+      ? "LEGENDARY MODE"
       : inFree
       ? "FREE SPINS • 2× WINS"
       : "STANDARD MODE";
@@ -941,6 +1109,8 @@
     state.spinning = false;
     state.stopRequested = false;
 
+    let unlockedSym = null;
+
     if (outcome.totalWin > 0) {
       state.credits += outcome.totalWin;
       drawPaylineOverlay(outcome.winningLines);
@@ -951,7 +1121,9 @@
         el.cabinet.classList.remove("jackpot-flash");
         void el.cabinet.offsetWidth;
         el.cabinet.classList.add("jackpot-flash");
-        setStatus(`⚡ MEWTWO PSYCHIC JACKPOT! Won ${formatNum(outcome.totalWin)}! ⚡`, "win");
+        const isNew = triggerEeveeElement("mewtwo");
+        if (isNew) unlockedSym = "mewtwo";
+        setStatus(`⚡ MEWTWO PSYCHIC JACKPOT! Won ${formatNum(outcome.totalWin)}!${isNew ? ` • Unlocked (${state.unlockedAnims.length}/${SYMBOLS.length})!` : ""} ⚡`, "win");
         addHistory(`JACKPOT +${formatNum(outcome.totalWin)}`, "mega");
         sfxMewtwoJackpot();
         spawnParticles(95, ["#ffd166", "#c77dff", "#ff85d0", "#ffffff"]);
@@ -961,17 +1133,10 @@
         );
         const comboHit = outcome.winningLines.find((w) => w.combo);
         const prefix = comboHit ? `${comboHit.combo}! ` : "";
-        setStatus(
-          `${prefix}${outcome.winningLines.length} payline${outcome.winningLines.length > 1 ? "s" : ""} hit! Won ${formatNum(outcome.totalWin)} coins${usedFreeSpin ? " (2× Free Spin)" : ""}!`,
-          "win"
-        );
-        addHistory(`+${formatNum(outcome.totalWin)}`, hasMewOrMewtwo ? "mega" : "win");
-        sfxWin(hasMewOrMewtwo);
-        spawnParticles(hasMewOrMewtwo ? 55 : 28);
 
-        // Trigger signature animation for Mew, Mewtwo, Eevee/Eeveelutions, Poké Balls, Energies, Rare Candy, and Stones
+        // Trigger signature animation for all symbols (Mew, Mewtwo, Eon Duo, Eeveelutions, Poké Balls, Energies, Rare Candy, Stones, Lucky Egg)
         const SPECIAL_ANIM_SET = new Set([
-          "mewtwo", "mew", "ultra", "poke", "fairy", "psychic", "candy",
+          "mewtwo", "mew", "latios", "latias", "ultra", "poke", "fairy", "psychic", "candy", "egg",
           "water_stone", "thunder_stone", "fire_stone", "leaf_stone", "ice_stone",
         ]);
         const mewtwoHit = outcome.winningLines.find((w) => !w.combo && w.symbol === "mewtwo");
@@ -979,11 +1144,29 @@
         const eeveeMatch = outcome.winningLines.find((w) => !w.combo && EEVEE_SET.has(w.symbol));
         const otherMatch = outcome.winningLines.find((w) => !w.combo && SPECIAL_ANIM_SET.has(w.symbol));
         const stoneCombo = outcome.winningLines.find((w) => w.combo === "Evolution Stone Set");
-        if (mewtwoHit) triggerEeveeElement("mewtwo");
-        else if (mewHit) triggerEeveeElement("mew");
-        else if (eeveeMatch) triggerEeveeElement(eeveeMatch.symbol);
-        else if (otherMatch) triggerEeveeElement(otherMatch.symbol);
-        else if (stoneCombo) triggerEeveeElement(stoneCombo.symbol);
+        let animSym = null;
+        if (mewtwoHit) animSym = "mewtwo";
+        else if (mewHit) animSym = "mew";
+        else if (eeveeMatch) animSym = eeveeMatch.symbol;
+        else if (otherMatch) animSym = otherMatch.symbol;
+        else if (stoneCombo) animSym = stoneCombo.symbol;
+
+        let unlockSuffix = "";
+        if (animSym && !outcome.healTriggered && !outcome.bonusTriggered) {
+          const isNew = triggerEeveeElement(animSym);
+          if (isNew) {
+            unlockedSym = animSym;
+            unlockSuffix = ` • New animation: ${SYMBOL_MAP[animSym].name} (${state.unlockedAnims.length}/${SYMBOLS.length})!`;
+          }
+        }
+
+        setStatus(
+          `${prefix}${outcome.winningLines.length} payline${outcome.winningLines.length > 1 ? "s" : ""} hit! Won ${formatNum(outcome.totalWin)} coins${usedFreeSpin ? " (2× Free Spin)" : ""}!${unlockSuffix}`,
+          "win"
+        );
+        addHistory(`+${formatNum(outcome.totalWin)}`, hasMewOrMewtwo ? "mega" : "win");
+        sfxWin(hasMewOrMewtwo);
+        spawnParticles(hasMewOrMewtwo ? 55 : 28);
       }
     } else {
       el.winDisplay.textContent = "0";
@@ -999,11 +1182,15 @@
         const cell = el.strips[c].children[r];
         if (cell) cell.classList.add("win-cell");
       });
-      setStatus("✦ 3× MASTER BALL! +8 PSYCHIC LINK FREE SPINS (2× WINS)! ✦", "bonus");
+      const isNew = !outcome.healTriggered ? triggerEeveeElement("master") : false;
+      if (isNew) unlockedSym = "master";
+      setStatus(
+        `✦ 3× MASTER BALL! +8 PSYCHIC LINK FREE SPINS (2× WINS)!${isNew ? ` • Unlocked (${state.unlockedAnims.length}/${SYMBOLS.length})!` : ""} ✦`,
+        "bonus"
+      );
       addHistory("BONUS +8 FS", "mega");
       sfxBonus();
       spawnParticles(70, ["#5ce1e6", "#ff85d0", "#c77dff", "#ffffff"]);
-      if (!outcome.healTriggered) triggerEeveeElement("master");
     }
 
     if (outcome.healTriggered) {
@@ -1015,10 +1202,16 @@
         if (cell) cell.classList.add("win-cell");
       });
       animateWinCounter(outcome.totalWin + healAmount);
-      setStatus(`♥ 3× NURSE JOY! Pokémon Center Heal: +${formatNum(healAmount)} coins! ♥`, "bonus");
+      const isNew = triggerPokemonCenterTheme(healAmount);
+      if (isNew) unlockedSym = "joy";
+      setStatus(
+        `♥ 3× NURSE JOY! Pokémon Center Heal: +${formatNum(healAmount)} coins!${isNew ? ` • Unlocked (${state.unlockedAnims.length}/${SYMBOLS.length})!` : ""} ♥`,
+        "bonus"
+      );
       addHistory(`HEAL +${formatNum(healAmount)}`, "mega");
-      triggerPokemonCenterTheme(healAmount);
     }
+
+    if (unlockedSym) buildPaytable();
 
     saveState();
     updateUI();
@@ -1065,10 +1258,22 @@
     state.spinning = true;
     state.stopRequested = false;
     el.pkmnCenterOverlay.hidden = true;
+    if (elemTimer) {
+      clearTimeout(elemTimer);
+      elemTimer = null;
+    }
     if (el.elementalOverlay) el.elementalOverlay.hidden = true;
     clearHighlights();
     el.winDisplay.textContent = "0";
-    setStatus(usedFreeSpin ? "Free Spin active — 2× wins & boosted Mew/Mewtwo!" : "Spinning...");
+    setStatus(
+      state.legendaryMode
+        ? usedFreeSpin
+          ? "Legendary Free Spin — guaranteed 3-match animation (2× wins)!"
+          : "Legendary Spin — guaranteed 3-match animation!"
+        : usedFreeSpin
+        ? "Free Spin active — 2× wins & boosted Mew/Mewtwo!"
+        : "Spinning..."
+    );
     updateUI();
     sfxSpinStart();
 
@@ -1077,9 +1282,11 @@
     setTimeout(() => el.leverBtn.classList.remove("pulled"), 260);
 
     // Pre-generate outcome grid
-    const nextGrid = [0, 1, 2].map(() =>
-      [0, 1, 2].map(() => pickSymbol(usedFreeSpin))
-    );
+    const nextGrid = state.legendaryMode
+      ? generateLegendaryGrid()
+      : [0, 1, 2].map(() =>
+          [0, 1, 2].map(() => pickSymbol(usedFreeSpin))
+        );
 
     const firstCell = el.strips[0].firstElementChild;
     const cellHeight = firstCell
@@ -1176,7 +1383,12 @@
   // Paytable Modal
   // ---------------------------------------------------------------------------
   function buildPaytable() {
+    const unlockedSet = new Set(state.unlockedAnims);
+    if (el.unlockProgress) {
+      el.unlockProgress.innerHTML = `Animations Unlocked: <strong>${unlockedSet.size} / ${SYMBOLS.length}</strong>`;
+    }
     el.paytableGrid.innerHTML = SYMBOLS.map((sym) => {
+      const isUnlocked = unlockedSet.has(sym.id);
       const payText =
         sym.id === "master"
           ? "3× = 8 Free Spins"
@@ -1184,7 +1396,8 @@
           ? "3× = Pokémon Center (+500)"
           : `3× = ${sym.payout}× line bet`;
       return `
-        <div class="pt-row">
+        <div class="pt-row${isUnlocked ? " unlocked" : ""}">
+          ${isUnlocked ? `<span class="pt-unlocked-tag">UNLOCKED</span>` : ""}
           <div class="pt-icon">${SVG[sym.id]}</div>
           <div>
             <div class="pt-name">${sym.name}</div>
@@ -1202,6 +1415,20 @@
   function wireEvents() {
     el.spinBtn.addEventListener("click", spin);
     el.leverBtn.addEventListener("click", spin);
+
+    el.modePill.addEventListener("click", () => {
+      state.legendaryMode = !state.legendaryMode;
+      saveState();
+      updateUI();
+      if (state.legendaryMode) {
+        sfxLegendaryUnlock();
+        spawnParticles(75, ["#ffd166", "#fde047", "#ff85d0", "#5ce1e6", "#c77dff"]);
+        setStatus("★ LEGENDARY MODE UNLOCKED! Every spin lands a 3-match icon that unlocks an animation! ★", "bonus");
+      } else {
+        playTone(392, 0.12, "triangle", 0.06, 293.66);
+        setStatus("Returned to Standard Mode. Press STANDARD MODE to unlock Legendary Mode again!");
+      }
+    });
 
     el.betDownBtn.addEventListener("click", () => {
       if (state.betIndex > 0) {
@@ -1254,6 +1481,7 @@
     });
 
     el.paytableBtn.addEventListener("click", () => {
+      buildPaytable();
       el.paytableModal.hidden = false;
     });
 

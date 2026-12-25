@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=25" />
+  <link rel="stylesheet" href="styles.css?v=26" />
 </head>
 <body>
   <div class="ambient-bg" aria-hidden="true">
@@ -45,10 +45,10 @@
       <section class="cabinet" aria-label="Pokemon Slot Machine">
         <!-- Top utility bar -->
         <div class="cabinet-topbar">
-          <div class="mode-pill" id="modePill">
+          <button type="button" class="mode-pill" id="modePill" aria-pressed="false" title="Press to unlock Legendary Mode — guaranteed 3-match animation every spin!">
             <span class="dot"></span>
             <span id="modeText">STANDARD MODE</span>
-          </div>
+          </button>
           <div class="topbar-actions">
             <button type="button" class="icon-btn" id="paytableBtn" title="View Paytable">
               <span>PAYTABLE</span>
@@ -211,8 +211,10 @@
         <p class="modal-intro">
           5 active paylines (3 horizontal + 2 diagonal). Payouts below are multiplied by your <strong>bet per line</strong> (Total Bet ÷ 5).
         </p>
+        <div class="unlock-progress" id="unlockProgress">Animations Unlocked: <strong>0 / 26</strong></div>
         <div class="paytable-grid" id="paytableGrid"></div>
         <div class="paytable-notes">
+          <div><strong>Legendary Mode:</strong> Press the <strong>STANDARD MODE</strong> button at the top-left of the cabinet to unlock <strong>Legendary Mode</strong> — every spin lands a guaranteed 3-matching icon that unlocks and plays its signature animation!</div>
           <div><strong>Mew (Wild):</strong> Substitutes for any symbol except Master Ball and doubles the line win when part of a match.</div>
           <div><strong>Master Ball (Scatter):</strong> 3 anywhere on the reels triggers <strong>8 Psychic Link Free Spins</strong> with a 2× multiplier on every win!</div>
           <div><strong>Nurse Joy (Heal Bonus):</strong> 3 anywhere on the reels activates the <strong>Pokémon Center</strong> theme, plays the healing chime, and awards a <strong>+500 Heal Bonus</strong> (plus tops credits up to 1,000 if low)!</div>
@@ -226,6 +228,6 @@
   </div>
 
   <script src="symbols.js?v=6"></script>
-  <script src="game.js?v=25"></script>
+  <script src="game.js?v=26"></script>
 </body>
 </html>
