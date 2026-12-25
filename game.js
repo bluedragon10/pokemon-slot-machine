@@ -413,6 +413,48 @@
       notes: [523.25, 659.25, 783.99, 1046.5],
       type: "triangle",
     },
+    mew: {
+      title: "✨ Mew • Miracle Wild!",
+      palette: ["#ff85d0", "#ffd9f2", "#ffffff", "#c77dff"],
+      notes: [587.33, 739.99, 880, 1174.66, 1479.98],
+      type: "sine",
+    },
+    mewtwo: {
+      title: "⚡ Mewtwo • Psystrike!",
+      palette: ["#c77dff", "#ffd166", "#9b5de5", "#ffffff"],
+      notes: [196, 293.66, 392, 587.33, 783.99, 1174.66],
+      type: "sawtooth",
+    },
+    master: {
+      title: "🟣 Master Ball • Caught!",
+      palette: ["#5ce1e6", "#a855f7", "#ec4899", "#ffffff"],
+      notes: [392, 523.25, 659.25, 783.99, 1046.5],
+      type: "triangle",
+    },
+    ultra: {
+      title: "🟡 Ultra Ball • Catch!",
+      palette: ["#fde047", "#facc15", "#ffffff", "#3f3f46"],
+      notes: [349.23, 440, 587.33, 783.99],
+      type: "triangle",
+    },
+    poke: {
+      title: "🔴 Poké Ball • Gotcha!",
+      palette: ["#ef4444", "#ffffff", "#fca5a5", "#fee2e2"],
+      notes: [329.63, 440, 523.25, 659.25],
+      type: "triangle",
+    },
+    fairy: {
+      title: "💖 Fairy Energy • Charm!",
+      palette: ["#f472b6", "#fbcfe8", "#ffffff", "#db2777"],
+      notes: [587.33, 783.99, 987.77, 1174.66],
+      type: "sine",
+    },
+    psychic: {
+      title: "🔮 Psychic Energy • Mind Wave!",
+      palette: ["#d946ef", "#f5d0fe", "#a855f7", "#ffffff"],
+      notes: [440, 554.37, 659.25, 880],
+      type: "triangle",
+    },
   };
 
   function triggerEeveeElement(symId) {
@@ -466,6 +508,33 @@
         const dy = Math.round(Math.sin(ang) * 140);
         ov.innerHTML += `<span class="elem-particle elem-star" style="--dx:${dx}px;--dy:${dy}px;font-size:${16 + Math.random() * 14}px;animation-delay:${(Math.random() * 0.25).toFixed(2)}s">★</span>`;
       }
+    } else if (symId === "mew") {
+      ov.innerHTML += `<span class="elem-psi-ring" style="border-color:#ffc2e7"></span><span class="elem-psi-ring" style="border-color:#fff;animation-delay:0.4s"></span>`;
+      for (let i = 0; i < 16; i++) {
+        const sz = 10 + Math.random() * 16;
+        ov.innerHTML += `<span class="elem-particle elem-bubble" style="width:${sz}px;height:${sz}px;left:${6 + Math.random() * 86}%;bottom:0;border-color:#ffc2e7;background:radial-gradient(circle,#fff,#ff85d0);animation-delay:${(Math.random() * 0.6).toFixed(2)}s"></span>`;
+      }
+    } else if (symId === "mewtwo") {
+      ov.innerHTML += `
+        <svg class="elem-bolt" viewBox="0 0 300 300" preserveAspectRatio="none" style="stroke:#e879f9;filter:drop-shadow(0 0 12px #9b5de5)">
+          <polyline points="40,0 75,90 35,120 80,220 45,300" fill="none" stroke-width="5"/>
+          <polyline points="260,0 220,95 265,125 215,225 250,300" fill="none" stroke-width="5"/>
+        </svg>
+        <span class="elem-psi-ring" style="border-color:#d8b4fe;box-shadow:0 0 24px #9b5de5"></span>
+        <span class="elem-psi-ring" style="border-color:#ffd166;animation-delay:0.35s"></span>`;
+    } else if (symId === "master" || symId === "ultra" || symId === "poke") {
+      const ringColor = symId === "master" ? "#5ce1e6" : symId === "ultra" ? "#fde047" : "#ef4444";
+      ov.innerHTML += `<span class="elem-capture-ring" style="color:${ringColor};border-color:${ringColor}"></span><span class="elem-capture-ring" style="color:#fff;animation-delay:0.35s"></span><span class="elem-capture-ring" style="color:${ringColor};animation-delay:0.7s"></span>`;
+    } else if (symId === "fairy") {
+      for (let i = 0; i < 14; i++) {
+        const ang = (i / 14) * Math.PI * 2;
+        const dx = Math.round(Math.cos(ang) * 145);
+        const dy = Math.round(Math.sin(ang) * 145);
+        ov.innerHTML += `<span class="elem-particle elem-star" style="--dx:${dx}px;--dy:${dy}px;color:#ffd9f2;text-shadow:0 0 14px #ec4899;font-size:${16 + Math.random() * 14}px;animation-delay:${(Math.random() * 0.25).toFixed(2)}s">♥</span>`;
+      }
+      ov.innerHTML += `<span class="elem-psi-ring" style="border-color:#f9a8d4"></span>`;
+    } else if (symId === "psychic") {
+      ov.innerHTML += `<span class="elem-psi-ring" style="border-color:#e879f9"></span><span class="elem-psi-ring" style="border-color:#c026d3;animation-delay:0.35s"></span><span class="elem-psi-ring" style="border-color:#f5d0fe;animation-delay:0.7s"></span>`;
     }
 
     ov.innerHTML += `<div class="elem-banner">${cfg.title}</div>`;
@@ -845,11 +914,16 @@
         sfxWin(hasMewOrMewtwo);
         spawnParticles(hasMewOrMewtwo ? 55 : 28);
 
-        // Trigger elemental animation when 3 of the same Eevee/Eeveelution match
+        // Trigger signature animation for Mew, Mewtwo, Eevee/Eeveelutions, Poké Balls, and Energies
+        const SPECIAL_ANIM_SET = new Set(["mewtwo", "mew", "ultra", "poke", "fairy", "psychic"]);
+        const mewtwoHit = outcome.winningLines.find((w) => !w.combo && w.symbol === "mewtwo");
+        const mewHit = outcome.winningLines.find((w) => w.symbol === "mew");
         const eeveeMatch = outcome.winningLines.find((w) => !w.combo && EEVEE_SET.has(w.symbol));
-        if (eeveeMatch) {
-          triggerEeveeElement(eeveeMatch.symbol);
-        }
+        const otherMatch = outcome.winningLines.find((w) => !w.combo && SPECIAL_ANIM_SET.has(w.symbol));
+        if (mewtwoHit) triggerEeveeElement("mewtwo");
+        else if (mewHit) triggerEeveeElement("mew");
+        else if (eeveeMatch) triggerEeveeElement(eeveeMatch.symbol);
+        else if (otherMatch) triggerEeveeElement(otherMatch.symbol);
       }
     } else {
       el.winDisplay.textContent = "0";
@@ -869,6 +943,7 @@
       addHistory("BONUS +8 FS", "mega");
       sfxBonus();
       spawnParticles(70, ["#5ce1e6", "#ff85d0", "#c77dff", "#ffffff"]);
+      if (!outcome.healTriggered) triggerEeveeElement("master");
     }
 
     if (outcome.healTriggered) {
