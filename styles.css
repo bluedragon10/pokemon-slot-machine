@@ -1394,6 +1394,39 @@ html, body {
 }
 .elem-psychic .elem-banner { background: linear-gradient(90deg, #6b21a8, #c026d3, #e879f9); }
 
+/* Rare Candy */
+.elemental-overlay.elem-candy {
+  background: radial-gradient(circle, rgba(186, 230, 253, 0.62) 0%, rgba(56, 189, 248, 0.42) 56%, rgba(14, 58, 138, 0.35) 100%);
+}
+.elem-candy .elem-banner { background: linear-gradient(90deg, #0284c7, #38bdf8, #fde047); color: #0c2a4a; text-shadow: none; }
+
+/* Evolution Stones */
+.elemental-overlay.elem-water_stone {
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.5) 0%, rgba(2, 132, 199, 0.4) 65%, rgba(7, 34, 51, 0.25) 100%);
+}
+.elem-water_stone .elem-banner { background: linear-gradient(90deg, #0369a1, #38bdf8); }
+
+.elemental-overlay.elem-thunder_stone {
+  background: radial-gradient(circle, rgba(134, 239, 172, 0.48) 0%, rgba(21, 128, 61, 0.45) 60%, rgba(5, 46, 22, 0.32) 100%);
+  animation: elemFade 2.6s ease-out forwards, electricFlash 0.28s steps(2) 4;
+}
+.elem-thunder_stone .elem-banner { background: linear-gradient(90deg, #15803d, #facc15); color: #052e16; text-shadow: none; }
+
+.elemental-overlay.elem-fire_stone {
+  background: radial-gradient(circle at 50% 80%, rgba(254, 215, 170, 0.58) 0%, rgba(234, 88, 12, 0.45) 58%, rgba(67, 20, 7, 0.3) 100%);
+}
+.elem-fire_stone .elem-banner { background: linear-gradient(90deg, #9a3412, #ea580c, #fde047); }
+
+.elemental-overlay.elem-leaf_stone {
+  background: radial-gradient(circle, rgba(190, 242, 100, 0.5) 0%, rgba(22, 163, 74, 0.4) 62%, rgba(5, 46, 22, 0.28) 100%);
+}
+.elem-leaf_stone .elem-banner { background: linear-gradient(90deg, #14532d, #22c55e, #bef264); color: #052e16; text-shadow: none; }
+
+.elemental-overlay.elem-ice_stone {
+  background: radial-gradient(circle, rgba(224, 242, 254, 0.62) 0%, rgba(34, 211, 238, 0.4) 60%, rgba(8, 51, 68, 0.3) 100%);
+}
+.elem-ice_stone .elem-banner { background: linear-gradient(90deg, #0e7490, #22d3ee, #e0f2fe); color: #083344; text-shadow: none; }
+
 .elem-capture-ring {
   position: absolute;
   width: 66px;
