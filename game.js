@@ -455,6 +455,42 @@
       notes: [440, 554.37, 659.25, 880],
       type: "triangle",
     },
+    candy: {
+      title: "🍬 Rare Candy • Level Up!",
+      palette: ["#38bdf8", "#fde047", "#ffffff", "#60a5fa"],
+      notes: [523.25, 659.25, 783.99, 1046.5, 1318.51],
+      type: "triangle",
+    },
+    water_stone: {
+      title: "💧 Water Stone • Splash!",
+      palette: ["#38bdf8", "#bae6fd", "#0284c7", "#ffffff"],
+      notes: [392, 493.88, 587.33, 783.99],
+      type: "sine",
+    },
+    thunder_stone: {
+      title: "⚡ Thunder Stone • Surge!",
+      palette: ["#facc15", "#4ade80", "#fef08a", "#ffffff"],
+      notes: [783.99, 1046.5, 932.33, 1318.51],
+      type: "sawtooth",
+    },
+    fire_stone: {
+      title: "🔥 Fire Stone • Ember!",
+      palette: ["#fb923c", "#fde047", "#ea580c", "#fff7ed"],
+      notes: [293.66, 369.99, 440, 587.33],
+      type: "sawtooth",
+    },
+    leaf_stone: {
+      title: "🍃 Leaf Stone • Bloom!",
+      palette: ["#4ade80", "#bef264", "#16a34a", "#dcfce7"],
+      notes: [349.23, 440, 523.25, 698.46],
+      type: "triangle",
+    },
+    ice_stone: {
+      title: "❄️ Ice Stone • Frost!",
+      palette: ["#67e8f9", "#e0f2fe", "#22d3ee", "#ffffff"],
+      notes: [659.25, 783.99, 1046.5, 1318.51],
+      type: "sine",
+    },
   };
 
   function triggerEeveeElement(symId) {
@@ -466,20 +502,20 @@
     ov.className = `elemental-overlay elem-${symId}`;
     ov.innerHTML = "";
 
-    if (symId === "vaporeon") {
+    if (symId === "vaporeon" || symId === "water_stone") {
       ov.innerHTML += `<span class="elem-ripple"></span><span class="elem-ripple" style="animation-delay:0.45s"></span>`;
       for (let i = 0; i < 16; i++) {
         const sz = 10 + Math.random() * 18;
         ov.innerHTML += `<span class="elem-particle elem-bubble" style="width:${sz}px;height:${sz}px;left:${8 + Math.random() * 84}%;bottom:0;animation-delay:${(Math.random() * 0.8).toFixed(2)}s"></span>`;
       }
-    } else if (symId === "jolteon") {
+    } else if (symId === "jolteon" || symId === "thunder_stone") {
       ov.innerHTML += `
         <svg class="elem-bolt" viewBox="0 0 300 300" preserveAspectRatio="none">
           <polyline points="55,0 38,95 82,112 45,215 92,232 62,300" fill="none" stroke-width="5"/>
           <polyline points="235,0 210,82 252,108 198,210 245,235 220,300" fill="none" stroke-width="5"/>
           <polyline points="150,0 130,115 170,130 142,240 165,300" fill="none" stroke-width="4" opacity="0.85"/>
         </svg>`;
-    } else if (symId === "flareon") {
+    } else if (symId === "flareon" || symId === "fire_stone") {
       for (let i = 0; i < 18; i++) {
         const w = 18 + Math.random() * 24;
         const h = w * 1.45;
@@ -489,15 +525,22 @@
       ov.innerHTML += `<span class="elem-psi-ring"></span><span class="elem-psi-ring" style="animation-delay:0.4s"></span><span class="elem-psi-ring" style="animation-delay:0.8s"></span>`;
     } else if (symId === "umbreon") {
       ov.innerHTML += `<span class="elem-moon-ring"></span><span class="elem-moon-ring" style="animation-delay:0.45s"></span>`;
-    } else if (symId === "leafeon") {
+    } else if (symId === "leafeon" || symId === "leaf_stone") {
       for (let i = 0; i < 16; i++) {
         const sz = 14 + Math.random() * 14;
         ov.innerHTML += `<span class="elem-particle elem-leaf" style="width:${sz}px;height:${sz}px;top:${Math.random() * 75}%;left:${Math.random() * 40}%;animation-delay:${(Math.random() * 0.65).toFixed(2)}s"></span>`;
       }
-    } else if (symId === "glaceon") {
+    } else if (symId === "glaceon" || symId === "ice_stone") {
       for (let i = 0; i < 24; i++) {
         const sz = 5 + Math.random() * 9;
         ov.innerHTML += `<span class="elem-particle elem-snow" style="width:${sz}px;height:${sz}px;left:${4 + Math.random() * 92}%;top:0;animation-delay:${(Math.random() * 0.85).toFixed(2)}s"></span>`;
+      }
+    } else if (symId === "candy") {
+      for (let i = 0; i < 16; i++) {
+        const ang = (i / 16) * Math.PI * 2;
+        const dx = Math.round(Math.cos(ang) * 145);
+        const dy = Math.round(Math.sin(ang) * 145);
+        ov.innerHTML += `<span class="elem-particle elem-star" style="--dx:${dx}px;--dy:${dy}px;color:${i % 2 === 0 ? "#fde047" : "#e0f2fe"};font-size:${16 + Math.random() * 12}px;animation-delay:${(Math.random() * 0.25).toFixed(2)}s">${i % 2 === 0 ? "★" : "▲"}</span>`;
       }
     } else if (symId === "sylveon") {
       ov.innerHTML += `<span class="elem-ribbon" style="top:28%"></span><span class="elem-ribbon" style="top:64%;animation-delay:0.4s"></span>`;
@@ -926,16 +969,21 @@
         sfxWin(hasMewOrMewtwo);
         spawnParticles(hasMewOrMewtwo ? 55 : 28);
 
-        // Trigger signature animation for Mew, Mewtwo, Eevee/Eeveelutions, Poké Balls, and Energies
-        const SPECIAL_ANIM_SET = new Set(["mewtwo", "mew", "ultra", "poke", "fairy", "psychic"]);
+        // Trigger signature animation for Mew, Mewtwo, Eevee/Eeveelutions, Poké Balls, Energies, Rare Candy, and Stones
+        const SPECIAL_ANIM_SET = new Set([
+          "mewtwo", "mew", "ultra", "poke", "fairy", "psychic", "candy",
+          "water_stone", "thunder_stone", "fire_stone", "leaf_stone", "ice_stone",
+        ]);
         const mewtwoHit = outcome.winningLines.find((w) => !w.combo && w.symbol === "mewtwo");
         const mewHit = outcome.winningLines.find((w) => w.symbol === "mew");
         const eeveeMatch = outcome.winningLines.find((w) => !w.combo && EEVEE_SET.has(w.symbol));
         const otherMatch = outcome.winningLines.find((w) => !w.combo && SPECIAL_ANIM_SET.has(w.symbol));
+        const stoneCombo = outcome.winningLines.find((w) => w.combo === "Evolution Stone Set");
         if (mewtwoHit) triggerEeveeElement("mewtwo");
         else if (mewHit) triggerEeveeElement("mew");
         else if (eeveeMatch) triggerEeveeElement(eeveeMatch.symbol);
         else if (otherMatch) triggerEeveeElement(otherMatch.symbol);
+        else if (stoneCombo) triggerEeveeElement(stoneCombo.symbol);
       }
     } else {
       el.winDisplay.textContent = "0";
