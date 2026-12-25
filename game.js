@@ -560,6 +560,18 @@
     el.pcJoySpotlight.innerHTML = SVG.joy;
     el.pcReward.textContent = `+${formatNum(healAmount)} HEAL BONUS`;
     el.pcMsg.textContent = "Welcome to the Pokémon Center! Restoring your luck!";
+    el.pkmnCenterOverlay.querySelectorAll(".pc-sparkle").forEach((n) => n.remove());
+    for (let i = 0; i < 16; i++) {
+      const sp = document.createElement("span");
+      sp.className = "pc-sparkle";
+      sp.textContent = i % 2 === 0 ? "♥" : "+";
+      sp.style.left = `${6 + Math.random() * 88}%`;
+      sp.style.bottom = "8px";
+      sp.style.fontSize = `${14 + Math.random() * 16}px`;
+      sp.style.animationDelay = `${(Math.random() * 0.9).toFixed(2)}s`;
+      sp.style.color = i % 3 === 0 ? "#ffffff" : "#ff2e6e";
+      el.pkmnCenterOverlay.appendChild(sp);
+    }
     el.pkmnCenterOverlay.hidden = false;
 
     const balls = Array.from(el.pcTray.querySelectorAll(".pc-ball"));
