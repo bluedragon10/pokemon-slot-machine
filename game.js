@@ -269,6 +269,7 @@
     pcTray: document.getElementById("pcTray"),
     pcMsg: document.getElementById("pcMsg"),
     pcReward: document.getElementById("pcReward"),
+    elementalOverlay: document.getElementById("elementalOverlay"),
   };
 
   // ---------------------------------------------------------------------------
@@ -353,6 +354,132 @@
       setTimeout(() => playTone(n.f, n.d, "triangle", 0.095), n.t);
       setTimeout(() => playTone(n.f * 2, n.d * 0.8, "sine", 0.03), n.t);
     });
+  }
+
+  let elemTimer = null;
+
+  const EEVEE_ELEMENT_CONFIG = {
+    vaporeon: {
+      title: "💧 Vaporeon • Hydro Pump!",
+      palette: ["#38bdf8", "#bae6fd", "#0284c7", "#ffffff"],
+      notes: [392, 493.88, 587.33, 783.99],
+      type: "sine",
+    },
+    jolteon: {
+      title: "⚡ Jolteon • Thunderbolt!",
+      palette: ["#facc15", "#fef08a", "#ffffff", "#eab308"],
+      notes: [880, 1174.66, 987.77, 1318.51, 1567.98],
+      type: "sawtooth",
+    },
+    flareon: {
+      title: "🔥 Flareon • Flamethrower!",
+      palette: ["#f97316", "#facc15", "#ef4444", "#fff7ed"],
+      notes: [261.63, 329.63, 392, 523.25],
+      type: "sawtooth",
+    },
+    espeon: {
+      title: "🔮 Espeon • Psychic!",
+      palette: ["#e879f9", "#c084fc", "#fdf4ff", "#a855f7"],
+      notes: [523.25, 659.25, 830.61, 1046.5],
+      type: "triangle",
+    },
+    umbreon: {
+      title: "🌙 Umbreon • Moonlight!",
+      palette: ["#facc15", "#fef08a", "#94a3b8", "#334155"],
+      notes: [220, 261.63, 329.63, 440],
+      type: "sine",
+    },
+    leafeon: {
+      title: "🍃 Leafeon • Leaf Storm!",
+      palette: ["#4ade80", "#bef264", "#22c55e", "#dcfce7"],
+      notes: [349.23, 440, 523.25, 698.46],
+      type: "triangle",
+    },
+    glaceon: {
+      title: "❄️ Glaceon • Blizzard!",
+      palette: ["#67e8f9", "#e0f2fe", "#ffffff", "#0891b2"],
+      notes: [659.25, 783.99, 1046.5, 1318.51],
+      type: "sine",
+    },
+    sylveon: {
+      title: "🎀 Sylveon • Moonblast!",
+      palette: ["#f9a8d4", "#f472b6", "#38bdf8", "#ffffff"],
+      notes: [587.33, 739.99, 880, 1174.66],
+      type: "triangle",
+    },
+    eevee: {
+      title: "⭐ Eevee • Swift!",
+      palette: ["#fbbf24", "#fef3c7", "#ffffff", "#d97706"],
+      notes: [523.25, 659.25, 783.99, 1046.5],
+      type: "triangle",
+    },
+  };
+
+  function triggerEeveeElement(symId) {
+    const cfg = EEVEE_ELEMENT_CONFIG[symId];
+    if (!cfg || !el.elementalOverlay) return;
+    if (elemTimer) clearTimeout(elemTimer);
+
+    const ov = el.elementalOverlay;
+    ov.className = `elemental-overlay elem-${symId}`;
+    ov.innerHTML = "";
+
+    if (symId === "vaporeon") {
+      ov.innerHTML += `<span class="elem-ripple"></span><span class="elem-ripple" style="animation-delay:0.45s"></span>`;
+      for (let i = 0; i < 16; i++) {
+        const sz = 10 + Math.random() * 18;
+        ov.innerHTML += `<span class="elem-particle elem-bubble" style="width:${sz}px;height:${sz}px;left:${8 + Math.random() * 84}%;bottom:0;animation-delay:${(Math.random() * 0.8).toFixed(2)}s"></span>`;
+      }
+    } else if (symId === "jolteon") {
+      ov.innerHTML += `
+        <svg class="elem-bolt" viewBox="0 0 300 300" preserveAspectRatio="none">
+          <polyline points="55,0 38,95 82,112 45,215 92,232 62,300" fill="none" stroke-width="5"/>
+          <polyline points="235,0 210,82 252,108 198,210 245,235 220,300" fill="none" stroke-width="5"/>
+          <polyline points="150,0 130,115 170,130 142,240 165,300" fill="none" stroke-width="4" opacity="0.85"/>
+        </svg>`;
+    } else if (symId === "flareon") {
+      for (let i = 0; i < 18; i++) {
+        const w = 18 + Math.random() * 24;
+        const h = w * 1.45;
+        ov.innerHTML += `<span class="elem-particle elem-flame" style="width:${w}px;height:${h}px;left:${5 + Math.random() * 88}%;bottom:-10px;animation-delay:${(Math.random() * 0.7).toFixed(2)}s"></span>`;
+      }
+    } else if (symId === "espeon") {
+      ov.innerHTML += `<span class="elem-psi-ring"></span><span class="elem-psi-ring" style="animation-delay:0.4s"></span><span class="elem-psi-ring" style="animation-delay:0.8s"></span>`;
+    } else if (symId === "umbreon") {
+      ov.innerHTML += `<span class="elem-moon-ring"></span><span class="elem-moon-ring" style="animation-delay:0.45s"></span>`;
+    } else if (symId === "leafeon") {
+      for (let i = 0; i < 16; i++) {
+        const sz = 14 + Math.random() * 14;
+        ov.innerHTML += `<span class="elem-particle elem-leaf" style="width:${sz}px;height:${sz}px;top:${Math.random() * 75}%;left:${Math.random() * 40}%;animation-delay:${(Math.random() * 0.65).toFixed(2)}s"></span>`;
+      }
+    } else if (symId === "glaceon") {
+      for (let i = 0; i < 24; i++) {
+        const sz = 5 + Math.random() * 9;
+        ov.innerHTML += `<span class="elem-particle elem-snow" style="width:${sz}px;height:${sz}px;left:${4 + Math.random() * 92}%;top:0;animation-delay:${(Math.random() * 0.85).toFixed(2)}s"></span>`;
+      }
+    } else if (symId === "sylveon") {
+      ov.innerHTML += `<span class="elem-ribbon" style="top:28%"></span><span class="elem-ribbon" style="top:64%;animation-delay:0.4s"></span>`;
+    } else if (symId === "eevee") {
+      for (let i = 0; i < 14; i++) {
+        const ang = (i / 14) * Math.PI * 2;
+        const dx = Math.round(Math.cos(ang) * 140);
+        const dy = Math.round(Math.sin(ang) * 140);
+        ov.innerHTML += `<span class="elem-particle elem-star" style="--dx:${dx}px;--dy:${dy}px;font-size:${16 + Math.random() * 14}px;animation-delay:${(Math.random() * 0.25).toFixed(2)}s">★</span>`;
+      }
+    }
+
+    ov.innerHTML += `<div class="elem-banner">${cfg.title}</div>`;
+    ov.hidden = false;
+
+    // Elemental synth arpeggio
+    cfg.notes.forEach((f, i) => {
+      setTimeout(() => playTone(f, 0.22, cfg.type, 0.065), i * 85);
+    });
+    spawnParticles(65, cfg.palette);
+
+    elemTimer = setTimeout(() => {
+      ov.hidden = true;
+    }, 2600);
   }
 
   let pcTimer = null;
@@ -717,6 +844,12 @@
         addHistory(`+${formatNum(outcome.totalWin)}`, hasMewOrMewtwo ? "mega" : "win");
         sfxWin(hasMewOrMewtwo);
         spawnParticles(hasMewOrMewtwo ? 55 : 28);
+
+        // Trigger elemental animation when 3 of the same Eevee/Eeveelution match
+        const eeveeMatch = outcome.winningLines.find((w) => !w.combo && EEVEE_SET.has(w.symbol));
+        if (eeveeMatch) {
+          triggerEeveeElement(eeveeMatch.symbol);
+        }
       }
     } else {
       el.winDisplay.textContent = "0";
@@ -797,6 +930,7 @@
     state.spinning = true;
     state.stopRequested = false;
     el.pkmnCenterOverlay.hidden = true;
+    if (el.elementalOverlay) el.elementalOverlay.hidden = true;
     clearHighlights();
     el.winDisplay.textContent = "0";
     setStatus(usedFreeSpin ? "Free Spin active — 2× wins & boosted Mew/Mewtwo!" : "Spinning...");
