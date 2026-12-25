@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mew &amp; Mewtwo Psychic Slots</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=20" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-mew"></div>
+    <div class="orb orb-mewtwo"></div>
+    <div class="grid-floor"></div>
+  </div>
+
+  <canvas id="fxCanvas" aria-hidden="true"></canvas>
+
+  <main class="app">
+    <header class="cabinet-marquee">
+      <div class="marquee-crest marquee-crest-left" aria-hidden="true">
+        <div class="crest-badge mew-badge" id="marqueeMew"></div>
+      </div>
+      <div class="marquee-center">
+        <div class="marquee-sub">GAME CORNER • CERULEAN EDITION</div>
+        <h1 class="marquee-title">
+          <span class="title-mew">MEW</span>
+          <span class="title-amp">&amp;</span>
+          <span class="title-mewtwo">MEWTWO</span>
+        </h1>
+        <div class="marquee-jackpot">
+          <span class="jackpot-label">PSYCHIC JACKPOT</span>
+          <span class="jackpot-value" id="jackpotDisplay">25,000</span>
+        </div>
+      </div>
+      <div class="marquee-crest marquee-crest-right" aria-hidden="true">
+        <div class="crest-badge mewtwo-badge" id="marqueeMewtwo"></div>
+      </div>
+    </header>
+
+    <div class="machine-wrapper">
+      <section class="cabinet" aria-label="Pokemon Slot Machine">
+        <!-- Top utility bar -->
+        <div class="cabinet-topbar">
+          <div class="mode-pill" id="modePill">
+            <span class="dot"></span>
+            <span id="modeText">STANDARD MODE</span>
+          </div>
+          <div class="topbar-actions">
+            <button type="button" class="icon-btn" id="paytableBtn" title="View Paytable">
+              <span>PAYTABLE</span>
+            </button>
+            <button type="button" class="icon-btn" id="soundBtn" title="Toggle Sound" aria-pressed="true">
+              <span id="soundIcon">SFX: ON</span>
+            </button>
+            <button type="button" class="icon-btn" id="refillBtn" title="Refill Coins to 1,000">
+              <span>REFILL</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Status banner -->
+        <div class="status-banner" id="statusBanner" role="status" aria-live="polite">
+          <span id="statusText">Align 3× Mew or Mewtwo for a Psychic Jackpot!</span>
+        </div>
+
+        <!-- Reels area -->
+        <div class="reel-stage">
+          <div class="payline-markers left" aria-hidden="true">
+            <span class="pl-dot" data-line="3" style="--pl:#ff7ad9">4</span>
+            <span class="pl-dot" data-line="1" style="--pl:#5ce1e6">2</span>
+            <span class="pl-dot" data-line="0" style="--pl:#ffd166">1</span>
+            <span class="pl-dot" data-line="2" style="--pl:#b892ff">3</span>
+            <span class="pl-dot" data-line="4" style="--pl:#6ef2a5">5</span>
+          </div>
+
+          <div class="reel-window" id="reelWindow">
+            <div class="reel-glass" aria-hidden="true"></div>
+            <svg class="payline-svg" id="paylineSvg" viewBox="0 0 300 300" preserveAspectRatio="none" aria-hidden="true"></svg>
+
+            <!-- Pokemon Center Healing Overlay -->
+            <div class="pkmn-center-overlay" id="pkmnCenterOverlay" hidden aria-live="polite">
+              <div class="pc-header">
+                <span class="pc-cross" aria-hidden="true">+</span>
+                <span class="pc-title">POKÉMON CENTER</span>
+                <span class="pc-cross" aria-hidden="true">+</span>
+              </div>
+              <div class="pc-joy-spotlight" id="pcJoySpotlight"></div>
+              <div class="pc-tray" id="pcTray" aria-hidden="true">
+                <span class="pc-ball" style="--i:0"></span>
+                <span class="pc-ball" style="--i:1"></span>
+                <span class="pc-ball" style="--i:2"></span>
+                <span class="pc-ball" style="--i:3"></span>
+                <span class="pc-ball" style="--i:4"></span>
+                <span class="pc-ball" style="--i:5"></span>
+              </div>
+              <div class="pc-msg" id="pcMsg">Restoring your luck to full health!</div>
+              <div class="pc-reward" id="pcReward">+500 HEAL BONUS</div>
+            </div>
+
+            <div class="reel-grid" id="reelGrid">
+              <div class="reel-col" data-col="0">
+                <div class="reel-strip" id="strip0"></div>
+              </div>
+              <div class="reel-col" data-col="1">
+                <div class="reel-strip" id="strip1"></div>
+              </div>
+              <div class="reel-col" data-col="2">
+                <div class="reel-strip" id="strip2"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="payline-markers right" aria-hidden="true">
+            <span class="pl-dot" data-line="3" style="--pl:#ff7ad9">4</span>
+            <span class="pl-dot" data-line="1" style="--pl:#5ce1e6">2</span>
+            <span class="pl-dot" data-line="0" style="--pl:#ffd166">1</span>
+            <span class="pl-dot" data-line="2" style="--pl:#b892ff">3</span>
+            <span class="pl-dot" data-line="4" style="--pl:#6ef2a5">5</span>
+          </div>
+        </div>
+
+        <!-- Digital readouts -->
+        <div class="readouts">
+          <div class="readout-card">
+            <span class="readout-label">CREDITS</span>
+            <span class="readout-value" id="creditsDisplay">1,000</span>
+          </div>
+          <div class="readout-card readout-bet">
+            <span class="readout-label">TOTAL BET</span>
+            <span class="readout-value" id="betDisplay">50</span>
+          </div>
+          <div class="readout-card readout-win">
+            <span class="readout-label">LAST WIN</span>
+            <span class="readout-value" id="winDisplay">0</span>
+          </div>
+          <div class="readout-card readout-free">
+            <span class="readout-label">FREE SPINS</span>
+            <span class="readout-value" id="freeSpinsDisplay">0</span>
+          </div>
+        </div>
+
+        <!-- Control deck -->
+        <div class="controls">
+          <div class="bet-controls">
+            <button type="button" class="ctrl-btn" id="betDownBtn" aria-label="Decrease bet">−</button>
+            <button type="button" class="ctrl-btn ctrl-bet-pill" id="betUpBtn" aria-label="Increase bet">+</button>
+            <button type="button" class="ctrl-btn ctrl-max" id="maxBetBtn">MAX</button>
+          </div>
+
+          <button type="button" class="spin-btn" id="spinBtn">
+            <span class="spin-btn-inner">
+              <span class="spin-main" id="spinBtnText">SPIN</span>
+              <span class="spin-sub">SPACE</span>
+            </span>
+          </button>
+
+          <div class="auto-controls">
+            <button type="button" class="ctrl-btn ctrl-auto" id="autoBtn" aria-pressed="false">
+              AUTO <span id="autoCount">10</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Recent wins strip -->
+        <div class="history-bar">
+          <span class="history-title">RECENT</span>
+          <div class="history-list" id="historyList">
+            <span class="history-empty">Pull the lever or hit SPIN to begin!</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Physical arcade lever -->
+      <div class="lever-mount" aria-hidden="true">
+        <div class="lever-slot">
+          <button type="button" class="lever-arm" id="leverBtn" title="Pull Lever to Spin">
+            <span class="lever-shaft"></span>
+            <span class="lever-knob"></span>
+          </button>
+        </div>
+        <div class="lever-base"></div>
+      </div>
+    </div>
+
+    <footer class="tips">
+      <span><strong>MEW</strong> = Wild (2× win)</span>
+      <span>•</span>
+      <span><strong>MEWTWO</strong> = Top Jackpot (50× line bet)</span>
+      <span>•</span>
+      <span><strong>3× MASTER BALL</strong> = 8 Free Spins</span>
+      <span>•</span>
+      <span><strong>3× NURSE JOY</strong> = Pokémon Center Heal</span>
+    </footer>
+  </main>
+
+  <!-- Paytable modal -->
+  <div class="modal-backdrop" id="paytableModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="paytableTitle">
+      <div class="modal-header">
+        <h2 id="paytableTitle">Paytable &amp; Features</h2>
+        <button type="button" class="modal-close" id="closePaytableBtn" aria-label="Close paytable">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-intro">
+          5 active paylines (3 horizontal + 2 diagonal). Payouts below are multiplied by your <strong>bet per line</strong> (Total Bet ÷ 5).
+        </p>
+        <div class="paytable-grid" id="paytableGrid"></div>
+        <div class="paytable-notes">
+          <div><strong>Mew (Wild):</strong> Substitutes for any symbol except Master Ball and doubles the line win when part of a match.</div>
+          <div><strong>Master Ball (Scatter):</strong> 3 anywhere on the reels triggers <strong>8 Psychic Link Free Spins</strong> with a 2× multiplier on every win!</div>
+          <div><strong>Nurse Joy (Heal Bonus):</strong> 3 anywhere on the reels activates the <strong>Pokémon Center</strong> theme, plays the healing chime, and awards a <strong>+500 Heal Bonus</strong> (plus tops credits up to 1,000 if low)!</div>
+          <div><strong>Eon Duo Combo:</strong> Any mixed 3× <strong>Latios</strong> / <strong>Latias</strong> on a payline pays <strong>30× line bet</strong>!</div>
+          <div><strong>Eeveelution Chain:</strong> Any 3 <strong>Eevee / Eeveelutions</strong> on a payline pays <strong>12× line bet</strong> (exact 3-of-a-kind pays <strong>28×</strong>)!</div>
+          <div><strong>Evolution Stone Set:</strong> Any 3 <strong>Evolution Stones</strong> (Water, Thunder, Fire, Leaf, Ice) on a payline pays <strong>8× line bet</strong>!</div>
+          <div><strong>Mewtwo Jackpot:</strong> Landing 3× Mewtwo pays 50× line bet — and hitting 3× Mewtwo on the center line awards the progressive <strong>Psychic Jackpot</strong> bonus!</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="symbols.js?v=6"></script>
+  <script src="game.js?v=19"></script>
+</body>
+</html>
